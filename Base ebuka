@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title TheFirstEbuka
+ * @dev A community-first token on Base that funds builders.
+ */
+contract BaseEbuka is ERC20, Ownable {
+    uint256 public constant BUILDER_FEE = 1; // 1% fee to support the ecosystem
+    address public builderTreasury;
+
+    constructor(address _treasury) ERC20("Base Ebuka", "EBUKA") Ownable(msg.sender) {
+        builderTreasury = _treasury;
+        // Minting 100 Million EBUKA (Focused community supply)
+        _mint(msg.sender, 100_000_000 * 10**decimals());
+    }
+
+    /**
+     * @dev Overrides transfer to implement the "Builder Tribute" redistribution.
+     */
+    function transfer(address to, uint256 amount) public override returns (bool) {
+        uint256 fee = (amount * BUILDER_FEE) / 100;
+        uint256 netAmount = amount - fee;
+
+        _transfer(_msgSender(), builderTreasury, fee);
+        _transfer(_msgSender(), to, netAmount);
+        return true;
+    }
+
+    /**
+     * @notice Allows the community/DAO to update the builder fund address.
+     */
+    function updateBuilderTreasury(address _newTreasury) external onlyOwner {
+        builderTreasury = _newTreasury;
+    }
+}
